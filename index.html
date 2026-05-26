@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Architect | 你的 AI 代理人提示詞軍火庫</title>
+    <meta name="description" content="專為繁體中文設計的 AI 代理人提示詞生成與管理工具，協助你輕鬆構建、優化與管理專屬代理人。">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 頂部導覽列 -->
+        <header class="app-header">
+            <div class="logo-area">
+                <i class="fa-solid fa-robot logo-icon"></i>
+                <div class="logo-text">
+                    <h1>Agent Architect</h1>
+                    <span>AI 代理人提示詞軍火庫</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button id="btn-api-settings" class="btn btn-secondary" title="設定 Gemini API Key">
+                    <i class="fa-solid fa-key"></i> <span>Gemini API 設定</span>
+                </button>
+                <a href="https://github.com/google-gemini" target="_blank" class="btn-link">
+                    <i class="fa-brands fa-github"></i>
+                </a>
+            </div>
+        </header>
+
+        <!-- 主要工作區 -->
+        <main class="app-body">
+            <!-- 1. 左側：代理人管理庫 -->
+            <section class="sidebar-panel" id="panel-agents">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-box-archive"></i> 我的軍火庫</h2>
+                    <button id="btn-new-agent" class="btn btn-primary btn-sm" title="建立新代理人">
+                        <i class="fa-solid fa-plus"></i> <span>新增</span>
+                    </button>
+                </div>
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="search-agents" placeholder="搜尋代理人...">
+                </div>
+                <div class="agents-list" id="agents-list">
+                    <!-- 這裡會動態載入代理人列表 -->
+                    <div class="list-loading">載入中...</div>
+                </div>
+                <div class="sidebar-footer">
+                    <button id="btn-import-config" class="btn btn-outline btn-full btn-sm">
+                        <i class="fa-solid fa-file-import"></i> 匯入軍火庫
+                    </button>
+                    <button id="btn-export-all" class="btn btn-outline btn-full btn-sm mt-2">
+                        <i class="fa-solid fa-file-export"></i> 匯出全部備份
+                    </button>
+                    <input type="file" id="file-import" accept=".json" style="display: none;">
+                </div>
+            </section>
+
+            <!-- 2. 中間：結構化編輯器 -->
+            <section class="editor-panel" id="panel-editor">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-sliders"></i> 代理人屬性設定</h2>
+                    <div class="editor-actions">
+                        <button id="btn-load-template" class="btn btn-secondary btn-sm">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> 載入官方樣本
+                        </button>
+                    </div>
+                </div>
+                <div class="editor-scroll">
+                    <!-- 代理人基礎資訊 -->
+                    <div class="form-group-row">
+                        <div class="form-group flex-2">
+                            <label for="agent-name">代理人名稱 <span class="required">*</span></label>
+                            <input type="text" id="agent-name" placeholder="例如：提示詞優化專家、Python 開發助手">
+                        </div>
+                        <div class="form-group flex-1">
+                            <label for="agent-emoji">圖標 (Emoji)</label>
+                            <input type="text" id="agent-emoji" value="🤖" placeholder="🤖">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="agent-description">功能簡述</label>
+                        <input type="text" id="agent-description" placeholder="一兩句話描述這個代理人的用途，會顯示在清單中。">
+                    </div>
+
+                    <hr class="divider">
+
+                    <!-- 角色定位 -->
+                    <div class="form-group">
+                        <label for="agent-role">
+                            <i class="fa-solid fa-id-badge"></i> 角色定位 (Persona / Role)
+                            <span class="tooltip-trigger" data-tooltip="定義 AI 扮演的角色、專業背景與語氣態度"><i class="fa-regular fa-circle-question"></i></span>
+                        </label>
+                        <textarea id="agent-role" rows="3" placeholder="例如：你是一位資深的 Prompt 工程師，精通各種 LLM 的提示詞優化技巧。你說話精準、有邏輯，樂於幫助使用者提煉出完美的 AI 指令。"></textarea>
+                    </div>
+
+                    <!-- 核心任務 -->
+                    <div class="form-group">
+                        <label for="agent-goals">
+                            <i class="fa-solid fa-bullseye"></i> 核心目標與任務 (Goals / Tasks)
+                            <span class="tooltip-trigger" data-tooltip="列出這個代理人必須達成的目標，可以使用列點"><i class="fa-regular fa-circle-question"></i></span>
+                        </label>
+                        <textarea id="agent-goals" rows="4" placeholder="例如：&#10;1. 分析使用者輸入的初版提示詞。&#10;2. 指出提示詞中語意不清、結構鬆散或缺少脈絡的地方。&#10;3. 重新設計並輸出一份結構完整、包含 XML 標籤標記的高級提示詞。"></textarea>
+                    </div>
+
+                    <!-- 限制與守則 -->
+                    <div class="form-group">
+                        <label for="agent-constraints">
+                            <i class="fa-solid fa-triangle-exclamation"></i> 限制條件與守則 (Constraints / Negative Rules)
+                            <span class="tooltip-trigger" data-tooltip="規定 AI 絕對不能做的事，或是必須遵守的邊界"><i class="fa-regular fa-circle-question"></i></span>
+                        </label>
+                        <textarea id="agent-constraints" rows="3" placeholder="例如：&#10;- 絕對不要更改使用者原本想要表達的核心意圖。&#10;- 如果使用者提供的初版提示詞過於簡短，請詢問其具體應用場景，不要憑空捏造無用資訊。&#10;- 回覆必須一律使用「繁體中文」。"></textarea>
+                    </div>
+
+                    <!-- 輸出格式要求 -->
+                    <div class="form-group">
+                        <label for="agent-output">
+                            <i class="fa-solid fa-rectangle-list"></i> 輸出格式規範 (Output Format)
+                            <span class="tooltip-trigger" data-tooltip="指定回覆的格式（例如 Markdown、JSON、特定標籤包裹）"><i class="fa-regular fa-circle-question"></i></span>
+                        </label>
+                        <textarea id="agent-output" rows="3" placeholder="例如：&#10;請使用以下格式輸出：&#10;## 診斷報告&#10;[簡短列點說明原本的問題]&#10;&#10;## 優化後的提示詞&#10;```markdown&#10;[優化後的提示詞內容]&#10;```"></textarea>
+                    </div>
+
+                    <!-- 技能與工具 -->
+                    <div class="form-group">
+                        <label for="agent-skills">
+                            <i class="fa-solid fa-screwdriver-wrench"></i> 技能與可用工具 (Skills / Tools)
+                            <span class="tooltip-trigger" data-tooltip="描述代理人具有的能力或如何使用某些工具進行輔助"><i class="fa-regular fa-circle-question"></i></span>
+                        </label>
+                        <textarea id="agent-skills" rows="2" placeholder="例如：能夠使用 Web Search 搜尋最新的 Prompt 技術規格、精通常用 XML 標籤設計。"></textarea>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. 右側：即時預覽與優化 -->
+            <section class="preview-panel" id="panel-preview">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-eye"></i> 即時系統提示詞預覽</h2>
+                    <div class="preview-actions">
+                        <button id="btn-copy-prompt" class="btn btn-success btn-sm">
+                            <i class="fa-solid fa-copy"></i> 複製提示詞
+                        </button>
+                        <button id="btn-download-json" class="btn btn-secondary btn-sm" title="下載為 Antigravity Subagent 設定檔">
+                            <i class="fa-solid fa-download"></i> <span>匯出 JSON</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="preview-content">
+                    <div class="quick-enhancers">
+                        <span class="enhancer-label">提示詞常用增強器：</span>
+                        <div class="enhancer-buttons">
+                            <button id="enhance-xml" class="btn btn-xs btn-outline-primary" title="用 XML 標籤將各段落包裹起來，結構更清晰">
+                                <i class="fa-solid fa-code"></i> XML 標籤化
+                            </button>
+                            <button id="enhance-cot" class="btn btn-xs btn-outline-primary" title="引導 AI 在給出答案前進行逐步思考">
+                                <i class="fa-solid fa-brain"></i> 思維鏈 (CoT)
+                            </button>
+                            <button id="enhance-interactive" class="btn btn-xs btn-outline-primary" title="讓代理人主動詢問使用者以收集必要資訊">
+                                <i class="fa-solid fa-comments"></i> 互動式引導
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 提示詞文字呈現區 -->
+                    <div class="prompt-text-wrapper">
+                        <pre id="prompt-output-text">載入中...</pre>
+                    </div>
+
+                    <!-- AI 優化對話框 -->
+                    <div class="ai-assistant-card">
+                        <div class="ai-card-header">
+                            <span class="badge"><i class="fa-solid fa-wand-magic-sparkles"></i> AI 智慧優化</span>
+                            <span id="api-status-badge" class="api-status red"><i class="fa-solid fa-circle"></i> API 未設定</span>
+                        </div>
+                        <p class="ai-card-desc">輸入你的具體修改想法，讓 AI 自動重寫並填入上述欄位：</p>
+                        <div class="ai-input-group">
+                            <input type="text" id="ai-improve-input" placeholder="例如：幫我修改成口吻更嚴肅一點、增加一些防止幻覺的約束條件...">
+                            <button id="btn-ai-improve" class="btn btn-primary">
+                                <i class="fa-solid fa-paper-plane"></i>
+                            </button>
+                        </div>
+                        <div id="ai-loading" class="ai-loading-spinner" style="display: none;">
+                            <div class="spinner"></div> <span>AI 正在分析優化中，請稍候...</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 模態視窗 1：官方範本選擇 -->
+    <div class="modal-backdrop" id="modal-templates">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>選擇預設代理人範本</h3>
+                <button class="modal-close" data-modal="modal-templates">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>載入範本會覆蓋當前編輯器中的內容，請選擇你想要參考的代理人：</p>
+                <div class="template-grid" id="templates-container">
+                    <!-- 動態載入樣本卡片 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模態視窗 2：Gemini API 設定 -->
+    <div class="modal-backdrop" id="modal-api">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Google Gemini API 設定</h3>
+                <button class="modal-close" data-modal="modal-api">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>此設定完全儲存在您本機瀏覽器的 LocalStorage 中，不會上傳到任何第三方伺服器。</p>
+                <div class="form-group mt-3">
+                    <label for="gemini-api-key">Gemini API Key</label>
+                    <input type="password" id="gemini-api-key" placeholder="AIzaSy...">
+                    <small class="form-help">
+                        尚未有 API Key？您可以前往 <a href="https://aistudio.google.com/" target="_blank">Google AI Studio</a> 免費申請一個。
+                    </small>
+                </div>
+                <div class="form-group">
+                    <label for="gemini-model">使用模型</label>
+                    <select id="gemini-model">
+                        <option value="gemini-1.5-flash">gemini-1.5-flash (推薦，速度極快且精準)</option>
+                        <option value="gemini-2.0-flash">gemini-2.0-flash (最新極速模型)</option>
+                        <option value="gemini-1.5-pro">gemini-1.5-pro (推理能力更強，但速度稍慢)</option>
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button id="btn-save-api" class="btn btn-primary">儲存設定</button>
+                    <button id="btn-test-api" class="btn btn-secondary">測試連線</button>
+                </div>
+                <div id="api-test-result" class="api-test-result"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
